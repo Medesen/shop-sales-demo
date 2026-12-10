@@ -119,6 +119,39 @@ def test_a_lower_threshold_flags_more_days():
     assert len(find_unusual_days(cleaned, threshold=2)) == 1
 
 
+def test_the_cut_off_is_three_when_none_is_given():
+    # 1,040 is about 2.7 spreads above the median and 1,050 is about 3.4.
+    rows = ordinary_days("Harbour", 1000) + [
+        ("2026-07-01", "Harbour", 1040, 10),
+        ("2026-07-02", "Harbour", 1050, 10),
+    ]
+
+    unusual = find_unusual_days(make_clean(rows))
+
+    assert unusual["sales"].tolist() == [1050]
+
+
+def test_a_day_exactly_at_the_cut_off_is_not_flagged():
+    # The rule says "more than". The cut-off is set to the exact distance of
+    # the odd day, and then to a little less.
+    rows = ordinary_days("Harbour", 1000) + [("2026-07-01", "Harbour", 2000, 10)]
+    cleaned = make_clean(rows)
+    distance = find_unusual_days(cleaned).iloc[0]["distance"]
+
+    assert find_unusual_days(cleaned, threshold=distance).empty
+    assert len(find_unusual_days(cleaned, threshold=distance - 0.001)) == 1
+
+
+def test_the_flagged_days_are_numbered_from_zero():
+    # The odd day is row 20 of the table it comes from. It does not keep
+    # that number.
+    rows = ordinary_days("Harbour", 1000) + [("2026-07-01", "Harbour", 2000, 10)]
+
+    unusual = find_unusual_days(make_clean(rows))
+
+    assert unusual.index.tolist() == [0]
+
+
 def test_result_is_sorted_by_shop_then_date():
     rows = (
         ordinary_days("Station", 10000, step=100)
@@ -158,6 +191,20 @@ def test_nothing_is_flagged_when_most_days_have_the_same_sales():
     unusual = find_unusual_days(make_clean(rows))
 
     assert unusual.empty
+
+
+def test_days_with_no_figure_are_ignored():
+    rows = ordinary_days("Harbour", 1000) + [("2026-07-01", "Harbour", 2000, 10)]
+    blank_days = [
+        ("2026-07-02", "Harbour", None, None),
+        ("2026-07-03", "Harbour", None, None),
+    ]
+    without = find_unusual_days(make_clean(rows))
+
+    with_blanks = find_unusual_days(make_clean(rows + blank_days))
+
+    # The blank days are not flagged, and what counts as normal is unchanged.
+    pd.testing.assert_frame_equal(with_blanks, without, check_dtype=False)
 
 
 def test_a_shop_with_a_single_day_has_nothing_flagged():

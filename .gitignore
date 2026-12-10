@@ -12,3 +12,4 @@ dist/
 
 # Reports written by the command line tool
 report.txt
+report.unusual.csv

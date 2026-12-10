@@ -34,8 +34,9 @@ def find_unusual_days(
     does not move the middle. An average and a standard deviation would be
     stretched by it, and the shop's other odd days would be hidden.
 
-    ``df`` should be the cleaned daily sales. Each row of the result is one
-    flagged day:
+    ``df`` should be the cleaned daily sales. Days with no sales figure are
+    ignored: they are never flagged and they do not affect what counts as
+    normal. Each row of the result is one flagged day:
 
     * ``shop``, ``date`` and ``sales``: copied from the input
     * ``shop_median``: the shop's typical day
@@ -60,7 +61,7 @@ def find_unusual_days(
     if threshold <= 0:
         raise ValueError(f"threshold must be above zero, got {threshold}")
 
-    out = df[["shop", "date", "sales"]].copy()
+    out = df.loc[df["sales"].notna(), ["shop", "date", "sales"]].copy()
     out["shop_median"] = out.groupby("shop")["sales"].transform("median")
 
     gap = (out["sales"] - out["shop_median"]).abs()

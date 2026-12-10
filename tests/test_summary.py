@@ -57,3 +57,46 @@ def test_best_day_is_the_day_with_the_highest_sales():
     summary = weekly_summary(make_clean(ONE_SHOP_TWO_WEEKS))
 
     assert summary.iloc[0]["best_day"] == pd.Timestamp("2026-06-03")
+
+
+# The same two weeks, with a day that has no sales figure added to the first.
+WITH_A_BLANK_DAY = ONE_SHOP_TWO_WEEKS + [("2026-06-04", "Harbour", None, None)]
+
+
+def test_a_day_with_no_figure_does_not_change_the_weekly_figures():
+    without = weekly_summary(make_clean(ONE_SHOP_TWO_WEEKS))
+
+    with_blank = weekly_summary(make_clean(WITH_A_BLANK_DAY))
+
+    pd.testing.assert_frame_equal(with_blank, without, check_dtype=False)
+
+
+def test_a_day_with_no_figure_is_not_counted_as_a_day_with_zero_sales():
+    # Counted as zero, the blank day would pull the average down from 200
+    # to 150 and push the day count up from 3 to 4.
+    summary = weekly_summary(make_clean(WITH_A_BLANK_DAY))
+
+    first_week = summary.iloc[0]
+    assert first_week["days_reported"] == 3
+    assert first_week["avg_daily_sales"] == 200
+    assert first_week["total_sales"] == 600
+
+
+def test_a_week_with_no_figures_keeps_its_row_with_blank_figures():
+    rows = [
+        ("2026-06-01", "Harbour", 100, 10),
+        ("2026-06-08", "Harbour", None, None),
+        ("2026-06-09", "Harbour", None, None),
+    ]
+
+    summary = weekly_summary(make_clean(rows))
+
+    assert len(summary) == 2
+    empty_week = summary.iloc[1]
+    assert empty_week["week_start"] == pd.Timestamp("2026-06-08")
+    assert empty_week["days_reported"] == 0
+    # Blank, not zero: a total of zero would read as a week with no sales.
+    assert pd.isna(empty_week["total_sales"])
+    assert pd.isna(empty_week["avg_daily_sales"])
+    assert pd.isna(empty_week["transactions"])
+    assert pd.isna(empty_week["best_day"])
