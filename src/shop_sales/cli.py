@@ -1,4 +1,8 @@
-"""Command line entry point: daily sales file in, weekly report out."""
+"""Command line entry point: daily sales file in, weekly report out.
+
+The report ends with a list of unusual days, meaning days where a shop's
+sales are far from normal for that shop.
+"""
 
 import argparse
 import sys
@@ -8,6 +12,7 @@ from shop_sales.cleaning import clean_sales
 from shop_sales.loader import load_sales
 from shop_sales.report import format_report, write_report
 from shop_sales.summary import weekly_summary
+from shop_sales.unusual import find_unusual_days
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,11 +39,12 @@ def main(argv: list[str] | None = None) -> int:
     raw = load_sales(args.sales_file)
     cleaned = clean_sales(raw)
     res = weekly_summary(cleaned)
+    unusual = find_unusual_days(cleaned)
 
     if args.out is None:
-        print(format_report(res), end="")
+        print(format_report(res, unusual), end="")
     else:
-        write_report(res, args.out)
+        write_report(res, args.out, unusual)
         print(f"Report written to {args.out}")
 
     dropped = len(raw) - len(cleaned)
