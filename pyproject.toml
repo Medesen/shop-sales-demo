@@ -1,0 +1,29 @@
+[project]
+name = "shop-sales"
+version = "0.1.0"
+description = "Weekly sales summaries for a small chain of shops"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+]
+
+[project.scripts]
+shop-sales = "shop_sales.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ipykernel>=6",
+    "nbconvert>=7",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shop_sales"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
